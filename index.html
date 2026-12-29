@@ -87,6 +87,10 @@ const age=d=>{
  return mins<1?'just now':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+'h ago':Math.floor(mins/1440)+'d ago'
 }
 function link(el,url){if(/^https:\/\/(www\.)?(x|twitter)\.com\//.test(url))el.href=url;else el.href='https://codex-reset.com/'}
+function outlook(two,active){
+ if(active || !Number.isFinite(two) || two<0 || two>100)return null
+ return (two<25?'Unlikely':two<50?'Possible':two<75?'Likely':'Very likely')+' in the next 48 hours'
+}
 function countdown(ms){
  const unit=(n,name)=>n+' '+name+(n===1?'':'s')
  if(ms<3600000)return unit(Math.ceil(ms/60000),'minute')
@@ -113,15 +117,16 @@ function render(){
  const end=target && Math.ceil(target/60000)*60000
  const now=Date.now()
  const past=end && end<=now
- $('tag').textContent=active?(past?'Announced time passed':'Reset announced'):'Last global reset'
- $('headline').textContent=active?(past?'Awaiting confirmation':end?'Expected within '+countdown(end-now):'Another reset is planned'):'Reset '+age(last)
- $('detail').textContent=active?(end?deadline(end,now):'No time confirmed yet.'):(Number.isFinite(day)&&Number.isFinite(two)?day+'% chance in 24 hours · '+two+'% in 48 hours':'No new announcement.')
+ const forecast=outlook(two,active)
+ $('tag').textContent=forecast?'No reset announced':active?(past?'Announced time passed':'Reset announced'):'Last global reset'
+ $('headline').textContent=forecast || (active?(past?'Awaiting confirmation':end?'Expected within '+countdown(end-now):'Another reset is planned'):'Reset '+age(last))
+ $('detail').textContent=active?(end?deadline(end,now):'No time confirmed yet.'):forecast?[(Number.isFinite(day)?day+'% within 24 hours':null),two+'% within 48 hours'].filter(Boolean).join(' · '):'Forecast unavailable.'
  const score=signal?.score?.value
  $('chance').hidden=!(active && !past && Number.isFinite(score) && score>=0 && score<=100)
  $('chance').textContent=$('chance').hidden?'':'·  '+score+'% estimated chance'
  $('chance').title='Estimate from codex-reset.com based on the announcement'
- $('announcement').hidden=!(active && signal.summary)
- $('announcement').textContent=active && signal.summary?'“'+signal.summary+'”':''
+ $('announcement').hidden=!forecast && !(active && signal.summary)
+ $('announcement').textContent=forecast?'Last reset '+age(last):active && signal.summary?'“'+signal.summary+'”':''
  const author=signal?.url?.match(/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/(\w+)\/status\//)?.[1]
  $('source').textContent=active && author?'@'+author+' · '+date(signal.at)+' ↗':active?'View announcement ↗':'View forecast ↗'
  link($('source'),active?signal.url:'')
