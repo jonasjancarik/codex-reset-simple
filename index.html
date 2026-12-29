@@ -17,7 +17,7 @@ canvas{position:absolute;right:0;bottom:0;height:100%;width:48%;image-rendering:
 @media(max-width:680px){#announcement{max-width:100%}#chance{margin-left:6px;font-size:12px}}
 .tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#593aa1}
 .tag:before{content:'';background:#8157e5;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 4px #855ae61c;margin-left:4px}
-h1{font-size:clamp(30px,4.6vw,43px);letter-spacing:-1.7px;margin:17px 0 9px;line-height:1.1}
+h1{max-width:56%;text-wrap:balance;font-size:clamp(30px,4.2vw,39px);letter-spacing:-1.7px;margin:17px 0 9px;line-height:1.1}
 p{margin:0;line-height:1.5}#detail{font-size:17px}#source{display:inline-block;margin-top:30px;color:#5637a1;font-weight:550;font-size:14px}
 a{text-decoration:none}a:hover{text-decoration:underline}
 h2{font-size:19px;letter-spacing:-.45px;margin:0}.between{margin-bottom:13px}
@@ -26,7 +26,7 @@ h2{font-size:19px;letter-spacing:-.45px;margin:0}.between{margin-bottom:13px}
 .row a{color:var(--muted)}#more{color:var(--accent);font-size:14px;font-weight:550;padding:9px 0;gap:6px}
 footer{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}footer a{color:var(--accent)}
 [hidden]{display:none!important}#warn{margin-top:18px;color:#a05422}button:disabled svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:680px){.copy{padding:25px 21px 110px}canvas{height:150px;width:245px}.row{grid-template-columns:1fr 54px 74px 17px;gap:5px;font-size:13px}.date{gap:6px}.brand{font-size:18px;gap:8px}.controls,.age,.zone{font-size:12px}#detail{font-size:15px}#source{margin-top:15px}section{margin:22px 0 26px}.logo{width:31px;height:31px}footer{gap:8px}}
+@media(max-width:680px){h1{max-width:100%}.copy{padding:25px 21px 110px}canvas{height:150px;width:245px}.row{grid-template-columns:1fr 54px 74px 17px;gap:5px;font-size:13px}.date{gap:6px}.brand{font-size:18px;gap:8px}.controls,.age,.zone{font-size:12px}#detail{font-size:15px}#source{margin-top:15px}section{margin:22px 0 26px}.logo{width:31px;height:31px}footer{gap:8px}}
 @media(prefers-color-scheme:dark){body{background:#19191f;color:#f4f3fc;--line:#373640;--muted:#b4b1bf;--accent:#bda4ff;--card:#30294d}section,.tag,#source{color:#f3eeff}.logo{background:#6751ad}#warn{color:#ffc480}}
 </style>
 <main>
@@ -87,6 +87,18 @@ const age=d=>{
  return mins<1?'just now':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+'h ago':Math.floor(mins/1440)+'d ago'
 }
 function link(el,url){if(/^https:\/\/(www\.)?(x|twitter)\.com\//.test(url))el.href=url;else el.href='https://codex-reset.com/'}
+function countdown(ms){
+ const unit=(n,name)=>n+' '+name+(n===1?'':'s')
+ if(ms<3600000)return unit(Math.ceil(ms/60000),'minute')
+ const hours=Math.ceil(ms/3600000)
+ return [Math.floor(hours/24) && unit(Math.floor(hours/24),'day'),hours%24 && unit(hours%24,'hour')].filter(Boolean).join(' and ')
+}
+function deadline(end,now){
+ const d=new Date(end),today=new Date(now),tomorrow=new Date(now)
+ tomorrow.setDate(today.getDate()+1)
+ const label=d.toDateString()===today.toDateString()?'Today':d.toDateString()===tomorrow.toDateString()?'Tomorrow':d.toLocaleDateString('en-GB',{weekday:'long'})
+ return label+', '+d.toLocaleDateString('en-GB',{day:'numeric',month:'long'})+' at '+time(end)
+}
 function render(){
  if(!data){$('headline').textContent='Updates unavailable';$('detail').textContent='Try refreshing in a moment.';return}
  const {updated,events,last,signal,day,two,offline}=data
@@ -99,10 +111,11 @@ function render(){
  const active=signal && Date.parse(signal.at)>Date.parse(last)
  const target=Date.parse(signal?.window?.target_at||signal?.window?.end_at)
  const end=target && Math.ceil(target/60000)*60000
- const past=end && end<Date.now()
- $('tag').textContent=active?(past?'Awaiting confirmation':'Reset announced'):'Last global reset'
- $('headline').textContent=active?(past?'No confirmation yet':end?'Expected by '+time(end):'Another reset is planned'):'Reset '+age(last)
- $('detail').textContent=active?(end?new Date(end).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · '+(past?'Estimated time passed':'Local time'):'No time confirmed yet.'):(Number.isFinite(day)&&Number.isFinite(two)?day+'% chance in 24 hours · '+two+'% in 48 hours':'No new announcement.')
+ const now=Date.now()
+ const past=end && end<=now
+ $('tag').textContent=active?(past?'Announced time passed':'Reset announced'):'Last global reset'
+ $('headline').textContent=active?(past?'Awaiting confirmation':end?'Expected within '+countdown(end-now):'Another reset is planned'):'Reset '+age(last)
+ $('detail').textContent=active?(end?deadline(end,now):'No time confirmed yet.'):(Number.isFinite(day)&&Number.isFinite(two)?day+'% chance in 24 hours · '+two+'% in 48 hours':'No new announcement.')
  const score=signal?.score?.value
  $('chance').hidden=!(active && !past && Number.isFinite(score) && score>=0 && score<=100)
  $('chance').textContent=$('chance').hidden?'':'·  '+score+'% estimated chance'
