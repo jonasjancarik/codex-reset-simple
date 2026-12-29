@@ -10,7 +10,11 @@ button,a{color:inherit}button{background:none;border:0;cursor:pointer;font:inher
 .controls,footer,.age,.zone{font-size:13px;color:var(--muted)}.controls{gap:6px}
 section{margin:30px 0 34px;border-radius:22px;overflow:hidden;background:var(--card);position:relative;color:#292241;box-shadow:inset 0 0 0 1px #8574c31a}
 canvas{position:absolute;right:0;bottom:0;height:100%;width:48%;image-rendering:pixelated}
-.copy{position:relative;padding:36px;pointer-events:none}.copy a{pointer-events:auto}
+.copy{position:relative;padding:36px;}
+#announcement{margin:23px 0 0;padding-left:13px;border-left:3px solid #977cd9;max-width:54%;line-height:1.45;overflow-wrap:anywhere}
+#announcement:not([hidden])+#source{margin:6px 0 0 16px;font-size:13px}
+#chance{font-weight:550;margin-left:10px}
+@media(max-width:680px){#announcement{max-width:100%}#chance{margin-left:6px;font-size:12px}}
 .tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#593aa1}
 .tag:before{content:'';background:#8157e5;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 4px #855ae61c;margin-left:4px}
 h1{font-size:clamp(30px,4.6vw,43px);letter-spacing:-1.7px;margin:17px 0 9px;line-height:1.1}
@@ -29,7 +33,7 @@ footer{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);flex-wr
 <header><div class="brand"><svg class="logo" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-6v6h-6M20 14a8 8 0 0 1-14 4l-2-3m0 6v-6h6"/></svg>Codex Resets</div>
 <div class="controls"><span id="updated" aria-live="polite"></span><button id="refresh" aria-label="Refresh data" title="Refresh data"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div></header>
 <p id="warn" role="status" hidden></p>
-<section><canvas width="132" height="82" aria-hidden="true"></canvas><div class="copy"><div class="tag" id="tag">Global resets</div><h1 id="headline">Checking for resets…</h1><p id="detail"></p><a id="source" target="_blank" rel="noopener"></a></div></section>
+<section><canvas width="132" height="82" aria-hidden="true"></canvas><div class="copy"><div class="tag" id="tag">Global resets</div><span id="chance" hidden></span><h1 id="headline">Checking for resets…</h1><p id="detail"></p><blockquote id="announcement" hidden></blockquote><a id="source" target="_blank" rel="noopener"></a></div></section>
 <div class="between"><h2>Recent resets</h2><span class="zone" id="zone"></span></div>
 <div id="historyRows"></div><button hidden id="more"></button>
 <footer><span>Global resets only. Check <code>/status</code> for your own limits.</span><a href="https://codex-reset.com/" target="_blank" rel="noopener">Data from codex-reset.com ↗</a></footer>
@@ -99,7 +103,14 @@ function render(){
  $('tag').textContent=active?(past?'Awaiting confirmation':'Reset announced'):'Last global reset'
  $('headline').textContent=active?(past?'No confirmation yet':end?'Expected by '+time(end):'Another reset is planned'):'Reset '+age(last)
  $('detail').textContent=active?(end?new Date(end).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · '+(past?'Estimated time passed':'Local time'):'No time confirmed yet.'):(Number.isFinite(day)&&Number.isFinite(two)?day+'% chance in 24 hours · '+two+'% in 48 hours':'No new announcement.')
- $('source').textContent=active?'View announcement ↗':'View forecast ↗'
+ const score=signal?.score?.value
+ $('chance').hidden=!(active && !past && Number.isFinite(score) && score>=0 && score<=100)
+ $('chance').textContent=$('chance').hidden?'':'·  '+score+'% estimated chance'
+ $('chance').title='Estimate from codex-reset.com based on the announcement'
+ $('announcement').hidden=!(active && signal.summary)
+ $('announcement').textContent=active && signal.summary?'“'+signal.summary+'”':''
+ const author=signal?.url?.match(/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/(\w+)\/status\//)?.[1]
+ $('source').textContent=active && author?'@'+author+' · '+date(signal.at)+' ↗':active?'View announcement ↗':'View forecast ↗'
  link($('source'),active?signal.url:'')
  $('source').title=active?signal.summary:''
  $('historyRows').replaceChildren()

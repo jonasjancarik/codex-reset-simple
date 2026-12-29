@@ -8,3 +8,6 @@ Failed refreshes retain the last successful snapshot in memory. Data older than
 
 Only confirmed global events appear in history. Expected times come from
 the tracker’s interpretation of announcements. Personal limits are separate.
+
+Active announcements show the tracker’s summary, a link to the original post,
+and its estimated chance until the announced window ends.
