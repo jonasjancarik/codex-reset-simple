@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Resets</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#24232c;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--muted:#696873;--line:#dedddf;--accent:#6043b4;--card:#eeebff}
+main{width:min(820px,92%);margin:clamp(24px,6vh,70px) auto}
+header,footer,.row,.between,.brand,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.7px}.logo{background:#292638;border-radius:11px;color:white;padding:7px;width:36px;height:36px}
+button,a{color:inherit}button{background:none;border:0;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;padding:6px;border-radius:8px}button:hover{background:#8882}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.controls,footer,.age,.zone{font-size:13px;color:var(--muted)}.controls{gap:6px}
+section{margin:30px 0 34px;border-radius:22px;overflow:hidden;background:var(--card);position:relative;color:#292241;box-shadow:inset 0 0 0 1px #8574c31a}
+canvas{position:absolute;right:0;bottom:0;height:100%;width:48%;image-rendering:pixelated}
+.copy{position:relative;padding:36px;pointer-events:none}.copy a{pointer-events:auto}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#593aa1}
+.tag:before{content:'';background:#8157e5;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 4px #855ae61c;margin-left:4px}
+h1{font-size:clamp(30px,4.6vw,43px);letter-spacing:-1.7px;margin:17px 0 9px;line-height:1.1}
+p{margin:0;line-height:1.5}#detail{font-size:17px}#source{display:inline-block;margin-top:30px;color:#5637a1;font-weight:550;font-size:14px}
+a{text-decoration:none}a:hover{text-decoration:underline}
+h2{font-size:19px;letter-spacing:-.45px;margin:0}.between{margin-bottom:13px}
+.row{border-top:1px solid var(--line);padding:16px 2px;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:1fr 22% 22% 20px}
+.date{display:flex;align-items:center;gap:12px;font-weight:550}.date svg{color:#29866b;background:#dff3ea;border-radius:100%;padding:3px;stroke-width:2.6;width:20px;height:20px}
+.row a{color:var(--muted)}#more{color:var(--accent);font-size:14px;font-weight:550;padding:9px 0;gap:6px}
+footer{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}footer a{color:var(--accent)}
+[hidden]{display:none!important}#warn{margin-top:18px;color:#a05422}button:disabled svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:680px){.copy{padding:25px 21px 110px}canvas{height:150px;width:245px}.row{grid-template-columns:1fr 54px 74px 17px;gap:5px;font-size:13px}.date{gap:6px}.brand{font-size:18px;gap:8px}.controls,.age,.zone{font-size:12px}#detail{font-size:15px}#source{margin-top:15px}section{margin:22px 0 26px}.logo{width:31px;height:31px}footer{gap:8px}}
+@media(prefers-color-scheme:dark){body{background:#19191f;color:#f4f3fc;--line:#373640;--muted:#b4b1bf;--accent:#bda4ff;--card:#30294d}section,.tag,#source{color:#f3eeff}.logo{background:#6751ad}#warn{color:#ffc480}}
+</style>
+<main>
+<header><div class="brand"><svg class="logo" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-6v6h-6M20 14a8 8 0 0 1-14 4l-2-3m0 6v-6h6"/></svg>Codex Resets</div>
+<div class="controls"><span id="updated" aria-live="polite"></span><button id="refresh" aria-label="Refresh data" title="Refresh data"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button></div></header>
+<p id="warn" role="status" hidden></p>
+<section><canvas width="132" height="82" aria-hidden="true"></canvas><div class="copy"><div class="tag" id="tag">Global resets</div><h1 id="headline">Checking for resets…</h1><p id="detail"></p><a id="source" target="_blank" rel="noopener"></a></div></section>
+<div class="between"><h2>Recent resets</h2><span class="zone" id="zone"></span></div>
+<div id="historyRows"></div><button hidden id="more"></button>
+<footer><span>Global resets only. Check <code>/status</code> for your own limits.</span><a href="https://codex-reset.com/" target="_blank" rel="noopener">Data from codex-reset.com ↗</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const ctx=document.querySelector('canvas').getContext('2d')
+function art(){
+ const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ ctx.clearRect(0,0,132,82)
+ const dark=matchMedia('(prefers-color-scheme:dark)').matches
+ let seed=5
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ for(let i=0;i<22;i++){
+  const x=22+Math.floor(rand()*109),y=4+Math.floor(rand()*44),c=dark?'#ab97ed':'#b09ae8'
+  rect(x,y,1,1,c)
+  if(i%5===0){rect(x-1,y,3,1,c);rect(x,y-1,1,3,c)}
+ }
+ for(let y=-13;y<=13;y++){let r=Math.round(Math.sqrt(180-y*y));rect(87-r,32+y,2*r+1,1,y<2?'#ffcd70':'#ffb373')}
+ for(const [x,y,w] of [[45,30,22],[101,19,24],[71,38,19],[24,48,18]]){
+  const c=dark?'#645887':'#fffdf9'
+  rect(x,y,w,2,c);rect(x+4,y-2,w-9,2,c);rect(x+7,y-4,5,2,c)
+ }
+ function ridge(points,c,snow){
+  for(let i=1;i<points.length;i++){
+   const [a,b]=points[i-1],[u,v]=points[i]
+   for(let x=a;x<u;x++){
+    let y=Math.round(b+(v-b)*(x-a)/(u-a)+rand()*1.5)
+    rect(x,y,1,82-y,c)
+    if(snow && y<44)rect(x,y,1,Math.floor((44-y)*rand()+1),'#e1dbff')
+   }
+  }
+ }
+ ridge([[5,82],[34,58],[44,60],[64,36],[78,50],[84,46],[90,50],[112,31],[132,49]],'#b2a1ed',true)
+ ridge([[14,82],[43,65],[56,54],[70,60],[86,54],[96,56],[120,42],[132,48]],'#8873cf')
+ ridge([[26,82],[54,69],[70,72],[92,62],[109,61],[132,51]],'#6251aa')
+ function tree(x,y,h,c){
+  rect(x,y-h,1,h,c)
+  for(let i=2;i<h-1;i++){let w=Math.floor(i*.25*(i%4===0?.65:1));rect(x-w,y-h+i,2*w+1,1,c)}
+ }
+ for(let x=45;x<132;x+=3)tree(x,85-Math.floor((x-45)*.26),Math.floor(rand()*11+5),'#514391')
+ ridge([[36,82],[65,77],[86,71],[108,68],[132,61]],'#393364')
+ for(const [x,y,h] of [[72,78,13],[89,76,21],[98,73,14],[114,69,27],[126,68,38],[57,82,10]])tree(x,y,h,'#393364')
+}
+art();matchMedia('(prefers-color-scheme:dark)').onchange=art
+let data,expanded=false,failed=false
+const time=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
+const date=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',weekday:'short'})
+const age=d=>{
+ const mins=Math.max(0,Math.floor((Date.now()-new Date(d))/60000))
+ return mins<1?'just now':mins<60?mins+' min ago':mins<1440?Math.floor(mins/60)+'h ago':Math.floor(mins/1440)+'d ago'
+}
+function link(el,url){if(/^https:\/\/(www\.)?(x|twitter)\.com\//.test(url))el.href=url;else el.href='https://codex-reset.com/'}
+function render(){
+ if(!data){$('headline').textContent='Updates unavailable';$('detail').textContent='Try refreshing in a moment.';return}
+ const {updated,events,last,signal,day,two,offline}=data
+ const stale=failed||offline||Date.now()-updated>900000
+ $('warn').hidden=!stale
+ $('warn').textContent='Showing older data. The latest status may have changed.'
+ $('updated').textContent='Updated '+age(updated)
+ $('updated').title=new Date(updated).toLocaleString()
+ $('zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ')
+ const active=signal && Date.parse(signal.at)>Date.parse(last)
+ const target=Date.parse(signal?.window?.target_at||signal?.window?.end_at)
+ const end=target && Math.ceil(target/60000)*60000
+ const past=end && end<Date.now()
+ $('tag').textContent=active?(past?'Awaiting confirmation':'Reset announced'):'Last global reset'
+ $('headline').textContent=active?(past?'No confirmation yet':end?'Expected by '+time(end):'Another reset is planned'):'Reset '+age(last)
+ $('detail').textContent=active?(end?new Date(end).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · '+(past?'Estimated time passed':'Local time'):'No time confirmed yet.'):(Number.isFinite(day)&&Number.isFinite(two)?day+'% chance in 24 hours · '+two+'% in 48 hours':'No new announcement.')
+ $('source').textContent=active?'View announcement ↗':'View forecast ↗'
+ link($('source'),active?signal.url:'')
+ $('source').title=active?signal.summary:''
+ $('historyRows').replaceChildren()
+ for(const e of events.slice(0,expanded?20:4)){
+  const row=document.createElement('div')
+  row.className='row'
+  row.innerHTML='<span class="date"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg></span><span></span><span class="age"></span><a target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>'
+  const [label,clock,ago,a]=row.children
+  label.append(date(e.at));clock.textContent=time(e.at);ago.textContent=age(e.at)
+  link(a,e.url);a.setAttribute('aria-label','Source for '+date(e.at)+' '+time(e.at))
+  $('historyRows').append(row)
+ }
+ $('more').hidden=events.length<=4
+ $('more').textContent=expanded?'Show fewer resets −':'Show more resets +'
+ $('more').setAttribute('aria-expanded',expanded)
+}
+async function refresh(){
+ $('refresh').disabled=true
+ try{
+  const r=await fetch('/api')
+  if(!r.ok)throw Error()
+  data=await r.json();failed=false
+ }catch{failed=true}
+ render();$('refresh').disabled=false
+}
+$('more').onclick=()=>{expanded=!expanded;render()}
+$('refresh').onclick=refresh
+refresh();setInterval(refresh,300000);setInterval(render,60000)
+</script></html>

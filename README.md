@@ -1,0 +1,10 @@
+# Codex Resets
+
+Run `node server.mjs` with Node 22+ and visit http://localhost:4377.
+The server listens on all interfaces. It caches the public codex-reset.com
+forecast and timeline for about five minutes. Open pages poll every five minutes.
+Failed refreshes retain the last successful snapshot in memory. Data older than
+15 minutes is marked stale. Times follow the viewer’s device.
+
+Only confirmed global events appear in history. Expected times come from
+the tracker’s interpretation of announcements. Personal limits are separate.
