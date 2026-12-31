@@ -148,9 +148,15 @@ function render(){
 async function refresh(){
  $('refresh').disabled=true
  try{
-  const r=await fetch('/api')
-  if(!r.ok)throw Error()
-  data=await r.json();failed=false
+  if(location.hostname.endsWith('.github.io')){
+   const {load}=await import('./feed.mjs')
+   data=await load()
+  }else{
+   const r=await fetch('/api')
+   if(!r.ok)throw Error()
+   data=await r.json()
+  }
+  failed=false
  }catch{failed=true}
  render();$('refresh').disabled=false
 }
