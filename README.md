@@ -7,7 +7,7 @@ announcements, confirms global resets and estimates the chances of another one.
 This page puts those results on one screen with a countdown, local times and a
 short history. It doesn’t independently verify resets or calculate probabilities.
 
-[Open on GitHub Pages](https://jonasjancarik.github.io/codex-reset-simple/) · [Open on Cloudflare](https://codex-reset-simple.jonas-jancarik.workers.dev/)
+[Open on GitHub Pages](https://jonasjancarik.github.io/codex-reset-simple/)
 
 ## How to read the page
 
@@ -44,11 +44,5 @@ in memory if a refresh fails. Run the tests with `node --test`.
 ## GitHub Pages
 
 GitHub Pages publishes the repository root from `main` after each push.
-On GitHub Pages the browser loads both public feeds directly using `feed.mjs`.
-This version runs independently of the Cloudflare Worker.
-
-## Cloudflare Workers
-
-Set `CLOUDFLARE_ACCOUNT_ID` to the target account ID.
-Run `node build.mjs`, then `cf deploy --prebuilt --dry-run` and
-`cf deploy --prebuilt`. The Worker serves /api alongside the static page.
+The browser fetches both public feeds directly from codex-reset.com using
+`feed.mjs`, so the live site needs no separate backend.
